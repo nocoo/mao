@@ -26,6 +26,6 @@
     "playwright": "^1.65.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
-    "wrangler": "4.170.0"
+    "wrangler": "4.171.0"
   }
 }
