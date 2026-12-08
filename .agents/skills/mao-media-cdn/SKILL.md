@@ -1,7 +1,7 @@
 ---
 
 name: mao-media-cdn
-description: Upload and verify Mao Poetry Room illustration and audio assets on Cloudflare R2, associate CDN URLs with poem IDs, and migrate site media references. Use for 山河诗卷媒体上传、音频或配图 CDN 迁移、R2 upload, or updating existing hosted assets.
+description: "Upload and verify Mao Poetry Room illustrations and audio on Cloudflare R2 (m.no.mt) and update CDN media references."
 ---
 
 # Mao media CDN
@@ -20,7 +20,7 @@ Manage poem illustrations and recordings in Cloudflare R2 without exposing crede
 | Favicon        | `assets/favicon-<first-16-sha256-hex>.svg`                    |
 | Cache metadata | `public, max-age=31536000, immutable` for content-hashed keys |
 
-`audio/manifest.json` identifies the 90 available recordings, three failed records, and three grouped entries awaiting recordings. The project owner confirmed authorization for the current batch's reference voice and public distribution. Its historical attribution is unverified, and every recording requires listening review. Confirm rights for any new reference or intended use before publishing it; a general upload request does not establish those rights. See `audio/README.md` and `skills/mao-poetry-recitation/SKILL.md`. Do not invent audio for missing records.
+`audio/manifest.json` identifies the 90 available recordings, three failed records, and three grouped entries awaiting recordings. The project owner confirmed authorization for the current batch's reference voice and public distribution. Its historical attribution is unverified, and every recording requires listening review. Confirm rights for any new reference or intended use before publishing it; a general upload request does not establish those rights. See `audio/README.md` and `.agents/skills/mao-poetry-recitation/SKILL.md`. Do not invent audio for missing records.
 
 The current illustration mapping is `data/illustrations.json`; all 96 records point to their uploaded images, with one image for each grouped record. `src/media.js` derives audio URLs from each ID and the manifest's SHA-256; all 90 available recordings are on the CDN. Preserve generated originals and prompts, including `design/samples/19-snow-original.png` and `design/samples/19-snow-prompt.txt`. Make web-optimized derivatives separately. The `mao-poetry-illustration` skill defines the image style, generation, crop, and review requirements.
 

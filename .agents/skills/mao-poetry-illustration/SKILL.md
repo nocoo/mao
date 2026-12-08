@@ -1,7 +1,7 @@
 ---
 
 name: mao-poetry-illustration
-description: Design, generate, review, and integrate poem-specific illustrations for the Mao Poetry Room in its approved revolutionary woodcut style. Use for 山河诗卷诗词配图、生成插画、配图风格 or illustration batches in this repository.
+description: "Design, generate, review, and integrate poem illustrations (山河诗卷诗词配图) in the approved red woodcut style."
 ---
 
 # Mao poetry illustration

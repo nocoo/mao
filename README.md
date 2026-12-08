@@ -62,7 +62,7 @@ pnpm run test:fullscreen  # :4176 端口桌面端全屏与竖排布局检查
 - [项目契约](AGENTS.md)
 - [音频说明](audio/README.md) · [校勘记录](data/诗词/校勘记录.md)
 - [更新日志](CHANGELOG.md) · [复盘记录](Retrospective.md)
-- [朗诵生成技能](skills/mao-poetry-recitation/SKILL.md)
+- [朗诵生成技能](.agents/skills/mao-poetry-recitation/SKILL.md)
 
 ## 许可证
 

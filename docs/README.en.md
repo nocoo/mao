@@ -62,7 +62,7 @@ pnpm run test:fullscreen  # desktop fullscreen and vertical layout checks on :41
 - [Project Contract](../AGENTS.md)
 - [Audio Notes](../audio/README.md) · [Textual Collation](../data/诗词/校勘记录.md)
 - [Changelog](../CHANGELOG.md) · [Retrospective](../Retrospective.md)
-- [Recitation Skill](../skills/mao-poetry-recitation/SKILL.md)
+- [Recitation Skill](../.agents/skills/mao-poetry-recitation/SKILL.md)
 
 ## License
 
