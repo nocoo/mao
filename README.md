@@ -55,7 +55,7 @@ pnpm run test:fullscreen  # :4176 端口桌面端全屏与竖排布局检查
 - **前端与视图**：原生 JavaScript（ES Modules）、CSS（[`app.js`](app.js)、[`src/view-model.js`](src/view-model.js)、[`src/media.js`](src/media.js)、[`src/player.js`](src/player.js)）
 - **构建与数据管线**：Vite、Node.js 构建脚本（[`scripts/build-data.mjs`](scripts/build-data.mjs)）
 - **部署与存储**：Cloudflare Workers（Wrangler）、Cloudflare R2 CDN
-- **测试与质量**：Node Test Runner、Playwright、GitHub Actions（[CI](.github/workflows/ci.yml)、[Release](.github/workflows/release.yml)）
+- **测试与质量**：Node Test Runner、Playwright、GitHub Actions（[Pipeline](.github/workflows/pipeline.yml)、[Quality Slots](.github/workflows/quality-slots.yml)）
 
 ## 文档
 

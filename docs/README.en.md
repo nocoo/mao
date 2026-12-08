@@ -55,7 +55,7 @@ pnpm run test:fullscreen  # desktop fullscreen and vertical layout checks on :41
 - **Frontend**: native JavaScript (ES Modules), CSS ([`app.js`](../app.js), [`src/view-model.js`](../src/view-model.js), [`src/media.js`](../src/media.js), [`src/player.js`](../src/player.js))
 - **Build & data pipeline**: Vite, Node.js build script ([`scripts/build-data.mjs`](../scripts/build-data.mjs))
 - **Hosting & media**: Cloudflare Workers (Wrangler), Cloudflare R2 CDN
-- **Testing & CI**: Node Test Runner, Playwright, GitHub Actions ([CI](../.github/workflows/ci.yml), [Release](../.github/workflows/release.yml))
+- **Testing & CI**: Node Test Runner, Playwright, GitHub Actions ([Pipeline](../.github/workflows/pipeline.yml), [Quality Slots](../.github/workflows/quality-slots.yml))
 
 ## Documentation
 
