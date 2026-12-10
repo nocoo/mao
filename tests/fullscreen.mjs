@@ -424,5 +424,5 @@ try {
   console.log("✓ Deployment verifier and private configuration isolation");
 } finally {
   await browser.close();
-  await new Promise((resolve) => server.httpServer.close(resolve));
+  await server.close();
 }

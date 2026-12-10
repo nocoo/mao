@@ -901,5 +901,5 @@ try {
   console.log(`\n${checks} browser checks passed.`);
 } finally {
   await browser.close();
-  await new Promise((resolve) => server.httpServer.close(resolve));
+  await server.close();
 }
