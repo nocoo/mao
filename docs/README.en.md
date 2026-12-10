@@ -23,8 +23,8 @@ Preview the built site locally:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm run build            # regenerate assets/poems.js and build dist/
-pnpm run preview          # preview dist/ on 127.0.0.1:7065
+pnpm run build            # regenerate assets/poems.js and build .cloudflare/output
+pnpm run preview          # preview Build Output v1 bundle on 127.0.0.1:7065
 ```
 
 ## Development
@@ -33,14 +33,14 @@ Requires Node.js 22.13+ and pnpm (`pnpm@11.28.5`; CI uses Node `26.12.1`). Edit 
 
 ```sh
 pnpm run build:data       # regenerate assets/poems.js
-pnpm run dev              # start local Vite dev server (127.0.0.1:7065)
-pnpm run deploy:check     # Wrangler local dry-run without deploying
+pnpm run dev              # start local cf dev server (127.0.0.1:7065)
+pnpm run deploy:check     # Cloudflare CLI prebuilt dry-run without deploying
 pnpm run verify:production # read-only check of live site and CDN byte ranges
 ```
 
 ## Tests
 
-Build `dist/` with `pnpm run build` before running Worker or browser suites. Tests use isolated local CDN fixtures and never publish to R2.
+Build `.cloudflare/output` with `pnpm run build` before running Worker or browser suites. Tests use isolated local CDN fixtures and never publish to R2.
 
 ```sh
 pnpm run test             # run data, view-model, player, and deployment tests
@@ -54,7 +54,7 @@ pnpm run test:fullscreen  # desktop fullscreen and vertical layout checks on :41
 
 - **Frontend**: native JavaScript (ES Modules), CSS ([`app.js`](../app.js), [`src/view-model.js`](../src/view-model.js), [`src/media.js`](../src/media.js), [`src/player.js`](../src/player.js))
 - **Build & data pipeline**: Vite, Node.js build script ([`scripts/build-data.mjs`](../scripts/build-data.mjs))
-- **Hosting & media**: Cloudflare Workers (Wrangler), Cloudflare R2 CDN
+- **Hosting & media**: Cloudflare Workers (Cloudflare CLI `cf`), Cloudflare R2 CDN
 - **Testing & CI**: Node Test Runner, Playwright, GitHub Actions ([Pipeline](../.github/workflows/pipeline.yml), [Quality Slots](../.github/workflows/quality-slots.yml))
 
 ## Documentation

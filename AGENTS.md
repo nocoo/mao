@@ -5,14 +5,14 @@ Docs: [README](README.md) · [Retrospective](Retrospective.md) · [Pipeline](.gi
 
 ## Commands & Pitfalls
 
-- Dev (Caddy): `pnpm run build:data && pnpm exec vite --host 127.0.0.1 --port 4173 --strictPort` (`https://mao.dev.hexly.ai`); reuse running `4173`.
+- Dev (Caddy): `pnpm run build:data && pnpm exec cf dev -- --host 127.0.0.1 --port 4173 --strictPort` (`https://mao.dev.hexly.ai`); reuse running `4173`.
+- Cloudflare CLI (`cf@1.0.0`, config in `cloudflare.config.ts`, generated types/output under `.cloudflare/`): `pnpm run cf:typegen` (`cf workers types`), `pnpm run build` (`build:data && cf build` -> `.cloudflare/output/v1/workers/default/`), `pnpm run deploy:check` (`cf deploy --prebuilt --dry-run`).
 - Tests: run `pnpm run build` before `test:worker -- --http-only`, `test:browser`, or `test:fullscreen`; do not run browser suites (`4175`/`4176`) concurrently.
-- Pass `--env-file /dev/null` on ad-hoc local `wrangler` commands so unrelated `.env` files are not loaded.
 
 ## Invariants
 
 - **Source of truth**: Edit `data/诗词/`, `data/analysis/`, `data/illustrations.json`, and `audio/manifest.json`; never edit generated `assets/poems.js`.
-- **Assets-first routing**: Keep `worker/index.js` forwarding to `ASSETS` (no `run_worker_first`); MP3s stay out of `dist/` and stream via `https://m.no.mt`.
+- **Assets-first routing**: Keep `worker/index.js` forwarding to `ASSETS` (no `runWorkerFirst` in `cloudflare.config.ts`); MP3s stay out of `.cloudflare/output/v1/workers/default/assets/` and stream via `https://m.no.mt`.
 - **Audio integrity**: Never invent missing audio or treat automated silence/ASR checks as listening approval.
 - **Release & media**: Commits never authorize R2 uploads or site deploys (`mao.hexly.ai`); get explicit authorization before uploading or deploying.
 
@@ -31,8 +31,8 @@ Follows `system1-quality` ([quality-slots.yml](.github/workflows/quality-slots.y
 
 ## Resources & Isolation
 
-| Lane  | Endpoint / State                                                      | Boundary                                                          |
-| ----- | --------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Dev   | `https://mao.dev.hexly.ai` -> `127.0.0.1:4173`                        | Reuse running `4173`; `pnpm run dev`/`preview` use `7065`         |
-| Tests | Ephemeral Worker; `4175` (`test:browser`), `4176` (`test:fullscreen`) | Built `dist/` + mocked CDN; never run browser suites concurrently |
-| Prod  | `https://m.no.mt` (R2 `mao`), `https://mao.hexly.ai` (Worker)         | Read-only (`pnpm run verify:production`) unless authorized        |
+| Lane  | Endpoint / State                                                      | Boundary                                                                       |
+| ----- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Dev   | `https://mao.dev.hexly.ai` -> `127.0.0.1:4173`                        | Reuse running `4173`; `pnpm run dev`/`preview` use `7065`                      |
+| Tests | Ephemeral Worker; `4175` (`test:browser`), `4176` (`test:fullscreen`) | Built `.cloudflare/output` + mocked CDN; never run browser suites concurrently |
+| Prod  | `https://m.no.mt` (R2 `mao`), `https://mao.hexly.ai` (Worker)         | Read-only (`pnpm run verify:production`) unless authorized                     |

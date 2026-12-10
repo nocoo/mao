@@ -1,13 +1,17 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { cp, mkdir, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite";
+
+const rootDir = fileURLToPath(new URL(".", import.meta.url));
 
 const live = () =>
   `${JSON.stringify({ status: "ok", version: JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).version })}\n`;
 
-function liveMiddleware(server, built = false) {
+function liveMiddleware(server) {
   server.middlewares.use((request, response, next) => {
     if (new URL(request.url, "http://localhost").pathname !== "/api/live") return next();
     if (!["GET", "HEAD"].includes(request.method)) {
@@ -16,7 +20,7 @@ function liveMiddleware(server, built = false) {
     }
     let body;
     try {
-      body = built ? readFileSync(new URL("./dist/api/live", import.meta.url), "utf8") : live();
+      body = live();
     } catch {
       response.writeHead(503, { "Cache-Control": "no-store" }).end();
       return;
@@ -38,41 +42,33 @@ export default defineConfig({
     {
       name: "include-original-documents",
       configureServer: (server) => liveMiddleware(server),
-      configurePreviewServer: (server) => liveMiddleware(server, true),
       // The source-document links should work on the deployed static site, too.
       async closeBundle() {
-        await cp(
-          fileURLToPath(new URL("./data/", import.meta.url)),
-          fileURLToPath(new URL("./dist/data/", import.meta.url)),
-          { recursive: true },
-        );
+        if (this.environment?.name !== "client") return;
+        const outDir = resolve(this.environment.config.root, this.environment.config.build.outDir);
+        await cp(join(rootDir, "data"), join(outDir, "data"), { recursive: true });
         for (const name of ["OFL-Noto-Serif-SC.txt", "OFL-Ma-Shan-Zheng.txt"]) {
-          await cp(
-            fileURLToPath(new URL(`./assets/fonts/${name}`, import.meta.url)),
-            fileURLToPath(new URL(`./dist/assets/${name}`, import.meta.url)),
-          );
+          await cp(join(rootDir, "assets", "fonts", name), join(outDir, "assets", name));
         }
         let revision = "unknown";
         try {
           revision = execFileSync("git", ["rev-parse", "--verify", "HEAD"], {
-            cwd: fileURLToPath(new URL(".", import.meta.url)),
+            cwd: rootDir,
             encoding: "utf8",
             stdio: ["ignore", "pipe", "ignore"],
           }).trim();
         } catch {
           /* Building from a source archive without Git is still supported. */
         }
+        await writeFile(join(outDir, "build-info.json"), `${JSON.stringify({ revision })}\n`);
+        await mkdir(join(outDir, "api"), { recursive: true });
+        await writeFile(join(outDir, "api", "live"), live());
         await writeFile(
-          fileURLToPath(new URL("./dist/build-info.json", import.meta.url)),
-          `${JSON.stringify({ revision })}\n`,
-        );
-        await mkdir(fileURLToPath(new URL("./dist/api/", import.meta.url)), { recursive: true });
-        await writeFile(fileURLToPath(new URL("./dist/api/live", import.meta.url)), live());
-        await writeFile(
-          fileURLToPath(new URL("./dist/_headers", import.meta.url)),
+          join(outDir, "_headers"),
           "/api/live\n  Content-Type: application/json; charset=utf-8\n  Cache-Control: no-store\n",
         );
       },
     },
+    cloudflare(),
   ],
 });

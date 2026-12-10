@@ -19,8 +19,8 @@ test("audio CDN URLs use the exact poem ID and content hash", () => {
 });
 
 test("static assets are served before the Worker", async () => {
-  const config = JSON.parse(await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
-  assert.ok(!config.assets.run_worker_first);
+  const { default: config } = await import("../cloudflare.config.ts");
+  assert.ok(!config.worker.assets?.runWorkerFirst);
 });
 
 test("isolated CDN fixture serves real audio bytes and ranges", async () => {

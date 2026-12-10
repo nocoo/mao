@@ -28,15 +28,14 @@ The current illustration mapping is `data/illustrations.json`; all 96 records po
 
 1. Confirm the scope, account, bucket, domain, and any required rights. List the exact source files and IDs; verify audio filenames, sizes, and SHA-256 against `audio/manifest.json`. Do not upload secrets, prompts, unrelated files, or unapproved recordings.
 2. Calculate each derivative's SHA-256 and construct its object key using the table. Use `audio/mpeg` for MP3 and `image/webp` for WebP. Never overwrite an existing content-hashed key with different bytes. If a key already exists, download and compare it; if existence or metadata cannot be verified, stop rather than overwrite.
-3. Run Wrangler from the repository root with `--remote` and `--env-file /dev/null`, using the project-pinned Wrangler. Never print credential values or headers. For example, after checking the key is unused:
+3. Run the project-pinned Cloudflare CLI (`cf`) from the repository root. Never print credential values or headers. For example, after checking the key is unused:
 
 ```sh
-pnpm exec wrangler r2 object put 'mao/illustrations/<id>-<sha256-prefix>.webp' \
-  --remote --file '<local-webp>' --content-type image/webp \
-  --cache-control 'public, max-age=31536000, immutable' --env-file /dev/null
+pnpm exec cf r2 objects put 'illustrations/<id>-<sha256-prefix>.webp' \
+  --bucket-name mao --file '<local-webp>' --content-type image/webp
 ```
 
-4. The public URL is `https://m.no.mt/` followed by the object key; Wrangler does not return it automatically. Download every uploaded object through the public URL and compare its full SHA-256 and size with the local source. Check HTTP status, content type, and cache metadata. For audio also verify byte-range responses and actual playback/seek before switching site references. A repeated GET can be used to check Cloudflare cache status; HEAD alone is not evidence of a cache hit.
+4. The public URL is `https://m.no.mt/` followed by the object key; `cf` does not return it automatically. Download every uploaded object through the public URL and compare its full SHA-256 and size with the local source. Check HTTP status, content type, and cache metadata. For audio also verify byte-range responses and actual playback/seek before switching site references. A repeated GET can be used to check Cloudflare cache status; HEAD alone is not evidence of a cache hit.
 5. Record completed IDs, URLs, hashes, sizes, metadata, and any failures. A failed or unverified upload must not be added to the site mapping. Content changes require a new hash and URL; do not overwrite immutable cached objects.
 
 ## Site migration

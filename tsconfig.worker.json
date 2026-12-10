@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "skipLibCheck": true
+  },
+  "include": [".cloudflare/types/index.d.ts", "worker/**/*.js"],
+  "exclude": ["node_modules"]
+}

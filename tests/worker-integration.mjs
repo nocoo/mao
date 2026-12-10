@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { access, mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { access, mkdtemp, mkdir, readFile, readdir, rm, stat } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
@@ -9,7 +9,8 @@ import { chromium } from "playwright";
 import { mockCdn } from "./cdn-fixtures.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const dist = join(root, "dist");
+const workerOutput = join(root, ".cloudflare", "output", "v1", "workers", "default");
+const assetsDir = join(workerOutput, "assets");
 const requestTimeoutMs = 15_000;
 const startupTimeoutMs = 30_000;
 const totalTimeoutMs = 120_000;
@@ -121,10 +122,10 @@ async function waitUntilReady(child, origin, signal) {
   let lastFailure = "no response yet";
   while (Date.now() < deadline) {
     if (signal.aborted) throw abortError(signal);
-    if (child.wranglerSpawnError) throw child.wranglerSpawnError;
+    if (child.spawnError) throw child.spawnError;
     if (child.exitCode !== null || child.signalCode !== null) {
       fail(
-        "wrangler startup",
+        "worker preview startup",
         `local server exited before becoming ready (exit=${child.exitCode ?? "null"}, signal=${child.signalCode ?? "null"}; child output suppressed)`,
       );
     }
@@ -138,7 +139,7 @@ async function waitUntilReady(child, origin, signal) {
     await abortableDelay(100, signal);
   }
   fail(
-    "wrangler startup",
+    "worker preview startup",
     `server did not become ready within ${startupTimeoutMs}ms (${lastFailure})`,
   );
 }
@@ -176,31 +177,44 @@ async function stopProcess(child) {
   signalGroup("SIGKILL");
   expect(
     await waitForExit(child, 3_000),
-    "wrangler cleanup",
-    "local Wrangler process group did not terminate after SIGKILL",
+    "worker preview cleanup",
+    "local worker preview process group did not terminate after SIGKILL",
   );
 }
 
 async function preflight() {
-  expect(await exists(dist), "preflight", "dist/ is missing; build it before running this script");
+  expect(
+    await exists(join(workerOutput, "worker.config.json")),
+    "preflight",
+    ".cloudflare/output/v1/workers/default/worker.config.json is missing; build it before running this script",
+  );
+  expect(
+    await exists(assetsDir),
+    "preflight",
+    ".cloudflare/output/v1/workers/default/assets/ is missing; build it before running this script",
+  );
   expect(await exists(join(root, "worker", "index.js")), "preflight", "worker/index.js is missing");
-  expect(await exists(join(root, "wrangler.jsonc")), "preflight", "wrangler.jsonc is missing");
+  expect(
+    await exists(join(root, "cloudflare.config.ts")),
+    "preflight",
+    "cloudflare.config.ts is missing",
+  );
 
   const packageJson = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
-  const wranglerPackagePath = join(root, "node_modules", "wrangler", "package.json");
+  const cfPackagePath = join(root, "node_modules", "cf", "package.json");
   expect(
-    await exists(wranglerPackagePath),
+    await exists(cfPackagePath),
     "preflight",
-    "local Wrangler dependency is missing; install dependencies first",
+    "local cf CLI dependency is missing; install dependencies first",
   );
-  const wranglerPackage = JSON.parse(await readFile(wranglerPackagePath, "utf8"));
+  const cfPackage = JSON.parse(await readFile(cfPackagePath, "utf8"));
   expect(
-    packageJson.devDependencies?.wrangler === wranglerPackage.version,
+    packageJson.devDependencies?.cf === cfPackage.version,
     "preflight",
-    `expected installed Wrangler ${packageJson.devDependencies?.wrangler ?? "<missing from package.json>"}, got ${wranglerPackage.version}`,
+    `expected installed cf ${packageJson.devDependencies?.cf ?? "<missing from package.json>"}, got ${cfPackage.version}`,
   );
 
-  return { packageVersion: packageJson.version, wranglerVersion: wranglerPackage.version };
+  return { packageVersion: packageJson.version, cfVersion: cfPackage.version };
 }
 
 async function verifyApi(origin, packageVersion, signal) {
@@ -249,12 +263,16 @@ async function verifyPageAndStatic(origin, files, signal) {
   const mp3Files = files.filter((file) => file.relativePath.toLowerCase().endsWith(".mp3"));
   expect(
     mp3Files.length === 0,
-    "dist MP3 inventory",
-    `expected no MP3 files in dist, found ${mp3Files.map((file) => relative(root, file.localPath)).join(", ")}`,
+    "assets MP3 inventory",
+    `expected no MP3 files in built assets, found ${mp3Files.map((file) => relative(root, file.localPath)).join(", ")}`,
   );
 
-  const indexPath = join(dist, "index.html");
-  expect(await exists(indexPath), "homepage", "dist/index.html is missing");
+  const indexPath = join(assetsDir, "index.html");
+  expect(
+    await exists(indexPath),
+    "homepage",
+    ".cloudflare/output/v1/workers/default/assets/index.html is missing",
+  );
   const index = await readFile(indexPath);
   const page = await request(origin, "/", signal);
   expect(page.status === 200, "GET /", `expected 200, got ${responseDescription(page)}`);
@@ -404,10 +422,8 @@ async function verifyBrowser(origin) {
   }
 }
 
-async function startWrangler(temporaryDirectory, port, inspectorPort, wranglerVersion) {
+async function startPreviewServer(temporaryDirectory, port, cfVersion) {
   const isolatedHome = join(temporaryDirectory, "home");
-  const cache = join(temporaryDirectory, "cache");
-  const envFile = join(temporaryDirectory, "empty.env");
   const environment = {
     PATH: process.env.PATH ?? "",
     HOME: isolatedHome,
@@ -417,46 +433,17 @@ async function startWrangler(temporaryDirectory, port, inspectorPort, wranglerVe
     NO_COLOR: "1",
     FORCE_COLOR: "0",
     CLOUDFLARE_TELEMETRY_DISABLED: "1",
-    WRANGLER_SEND_METRICS: "false",
-    WRANGLER_CACHE_DIR: cache,
   };
   await Promise.all([
     mkdir(environment.HOME, { recursive: true }),
     mkdir(environment.TMPDIR, { recursive: true }),
     mkdir(environment.XDG_CONFIG_HOME, { recursive: true }),
-    mkdir(cache, { recursive: true }),
-    writeFile(envFile, ""),
   ]);
 
-  const cli = join(root, "node_modules", "wrangler", "bin", "wrangler.js");
+  const cli = join(root, "node_modules", "vite", "bin", "vite.js");
   const child = spawn(
     process.execPath,
-    [
-      cli,
-      "dev",
-      "--local",
-      "--config",
-      join(root, "wrangler.jsonc"),
-      "--env-file",
-      envFile,
-      "--ip",
-      "127.0.0.1",
-      "--port",
-      String(port),
-      "--inspector-ip",
-      "127.0.0.1",
-      "--inspector-port",
-      String(inspectorPort),
-      "--local-protocol",
-      "http",
-      "--persist-to",
-      join(temporaryDirectory, "persist"),
-      "--live-reload=false",
-      "--show-interactive-dev-session=false",
-      "--log-level",
-      "error",
-      "--tunnel=false",
-    ],
+    [cli, "preview", "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
     {
       cwd: root,
       detached: process.platform !== "win32",
@@ -470,8 +457,8 @@ async function startWrangler(temporaryDirectory, port, inspectorPort, wranglerVe
   child.stdout.on("error", () => {});
   child.stderr.on("error", () => {});
   child.once("error", (error) => {
-    child.wranglerSpawnError = new Error(
-      `failed to start local Wrangler ${wranglerVersion}: ${error.message}`,
+    child.spawnError = new Error(
+      `failed to start local Worker preview (cf ${cfVersion}): ${error.message}`,
     );
   });
   return child;
@@ -492,24 +479,22 @@ async function main() {
   for (const [name, handler] of signalHandlers) process.once(name, handler);
 
   try {
-    const { packageVersion, wranglerVersion } = await preflight();
+    const { packageVersion, cfVersion } = await preflight();
     const audioCount = await verifySourceAudio();
     temporaryDirectory = await mkdtemp(join(tmpdir(), "mao-worker-integration-"));
     const port = await availablePort();
-    let inspectorPort = await availablePort();
-    while (inspectorPort === port) inspectorPort = await availablePort();
     const origin = `http://127.0.0.1:${port}`;
 
-    child = await startWrangler(temporaryDirectory, port, inspectorPort, wranglerVersion);
+    child = await startPreviewServer(temporaryDirectory, port, cfVersion);
     await waitUntilReady(child, origin, abort.signal);
-    if (child.wranglerSpawnError) throw child.wranglerSpawnError;
+    if (child.spawnError) throw child.spawnError;
 
     await verifyApi(origin, packageVersion, abort.signal);
-    const files = await walk(dist);
+    const files = await walk(assetsDir);
     const staticCount = await verifyPageAndStatic(origin, files, abort.signal);
     if (!httpOnly) await verifyBrowser(origin);
     console.log(
-      `Worker integration passed with Wrangler ${wranglerVersion}: /api/live, homepage, ${staticCount} static artifacts, ${audioCount} verified source MP3 files, no dist MP3 files${httpOnly ? "" : ", and CDN-mocked browser playback/seek"}.`,
+      `Worker integration passed with cf ${cfVersion}: /api/live, homepage, ${staticCount} static artifacts, ${audioCount} verified source MP3 files, no built asset MP3 files${httpOnly ? "" : ", and CDN-mocked browser playback/seek"}.`,
     );
   } finally {
     clearTimeout(timer);

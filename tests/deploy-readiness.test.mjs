@@ -13,13 +13,17 @@ test("unified pipeline.yml replaces ci.yml and release.yml", () => {
   assert.match(pipeline, /uses:\s*\.\/\.github\/workflows\/quality-slots\.yml/);
 });
 
-test("deploy job reuses B1 artifact and pins base-ci v2026.25", () => {
+test("deploy job reuses B1 artifact and pins base-ci v2026.26 with cf 1.0.0", () => {
   assert.match(
     pipeline,
-    /nocoo\/base-ci\/\.github\/workflows\/deploy-worker\.yml@9933a7461a312cfaac526ccc5907357a7e3f669a/,
+    /nocoo\/base-ci\/\.github\/workflows\/deploy-worker\.yml@88a1b548af2b2243e4e5a6b0e9f083868a2f746f/,
   );
+  assert.match(pipeline, /deploy-cli:\s*cf/);
+  assert.match(pipeline, /cf-version:\s*["']1\.0\.0["']/);
+  assert.doesNotMatch(pipeline, /^\s+auto-rollback:/m);
+  assert.doesNotMatch(pipeline, /^\s+wrangler-/m);
   assert.match(pipeline, /artifact-name:\s*mao-static-site/);
-  assert.match(pipeline, /artifact-path:\s*dist/);
+  assert.match(pipeline, /artifact-path:\s*\.cloudflare\/output/);
   assert.doesNotMatch(pipeline, /^\s+build-command:/m);
   assert.match(pipeline, /verify-command:\s*pnpm run verify:production/);
   assert.match(pipeline, /CLOUDFLARE_API_TOKEN:\s*\$\{\{\s*secrets\.CLOUDFLARE_API_TOKEN\s*\}\}/);

@@ -7,7 +7,8 @@ import { preview } from "vite";
 import { verifyDeployment } from "../scripts/verify-production.mjs";
 import { cdnFixtureFetch, mockCdn } from "./cdn-fixtures.mjs";
 
-if (!existsSync("dist/index.html")) throw new Error("Run pnpm build first");
+const assetsDir = ".cloudflare/output/v1/workers/default/assets";
+if (!existsSync(`${assetsDir}/index.html`)) throw new Error("Run pnpm build first");
 const server = await preview({
   preview: { host: "127.0.0.1", port: 4176, strictPort: true, open: false },
 });
@@ -416,10 +417,10 @@ try {
   try {
     revision = execFileSync("git", ["rev-parse", "--verify", "HEAD"], { encoding: "utf8" }).trim();
   } catch {}
-  const metadata = JSON.parse(await readFile("dist/build-info.json", "utf8"));
+  const metadata = JSON.parse(await readFile(`${assetsDir}/build-info.json`, "utf8"));
   assert.equal(metadata.revision, revision);
   if (revision !== "unknown") await verifyDeployment(origin, revision, cdnFixtureFetch);
-  assert.equal(existsSync("dist/.env"), false);
+  assert.equal(existsSync(`${assetsDir}/.env`), false);
   console.log("✓ Deployment verifier and private configuration isolation");
 } finally {
   await browser.close();

@@ -9,6 +9,6 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "skipLibCheck": true
   },
-  "include": ["app.js", "src/**/*.js", "worker/**/*.js"],
+  "include": ["app.js", "src/**/*.js"],
   "exclude": ["assets/poems.js", "dist", "node_modules"]
 }
