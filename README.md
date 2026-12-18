@@ -29,7 +29,7 @@ pnpm run preview          # 在 127.0.0.1:7065 预览 Build Output v1 产物
 
 ## 开发
 
-需要 Node.js 22.13+ 与 pnpm（`pnpm@11.28.5`；CI 使用 Node `26.12.1`）。编辑诗词与解析请修改 [`data/诗词/index.md`](data/诗词/index.md)、[`data/analysis/`](data/analysis/)、[`data/illustrations.json`](data/illustrations.json) 与 [`audio/manifest.json`](audio/manifest.json)，切勿直接手改自动生成的 [`assets/poems.js`](assets/poems.js)。
+需要 Node.js 22.13+ 与 pnpm（`pnpm@11.28.5`；CI 使用 Node `26.15.1`）。编辑诗词与解析请修改 [`data/诗词/index.md`](data/诗词/index.md)、[`data/analysis/`](data/analysis/)、[`data/illustrations.json`](data/illustrations.json) 与 [`audio/manifest.json`](audio/manifest.json)，切勿直接手改自动生成的 [`assets/poems.js`](assets/poems.js)。
 
 ```sh
 pnpm run build:data       # 重新生成 assets/poems.js

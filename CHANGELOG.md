@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.5.1
+
+- Bump `nocoo/base-ci` pins to `v2026.27` and CI Node.js to `26.15.1` (CVE-2026-143945).
+
 ## v1.5.0
 
 - Replace v1 poetry recitations with the Drama 3 v2 batch and supplement the remaining 6 poems, completing audio recordings for all 96 catalog entries.

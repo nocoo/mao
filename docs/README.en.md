@@ -29,7 +29,7 @@ pnpm run preview          # preview Build Output v1 bundle on 127.0.0.1:7065
 
 ## Development
 
-Requires Node.js 22.13+ and pnpm (`pnpm@11.28.5`; CI uses Node `26.12.1`). Edit source records in [`data/诗词/index.md`](../data/诗词/index.md), [`data/analysis/`](../data/analysis/), [`data/illustrations.json`](../data/illustrations.json), and [`audio/manifest.json`](../audio/manifest.json)—never edit generated [`assets/poems.js`](../assets/poems.js) directly.
+Requires Node.js 22.13+ and pnpm (`pnpm@11.28.5`; CI uses Node `26.15.1`). Edit source records in [`data/诗词/index.md`](../data/诗词/index.md), [`data/analysis/`](../data/analysis/), [`data/illustrations.json`](../data/illustrations.json), and [`audio/manifest.json`](../audio/manifest.json)—never edit generated [`assets/poems.js`](../assets/poems.js) directly.
 
 ```sh
 pnpm run build:data       # regenerate assets/poems.js
