@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5.2
+
+- Migrate toolchain from pnpm and Biome to Bun `1.5.0` (`bunfig.toml`, `bun.lock`), adopting `bun fmt`, `bun lint`, `bun check`, `bun test`, and `.githooks/pre-commit`.
+- Bump `nocoo/base-ci` pins to `v2026.29`.
+
 ## v1.5.1
 
 - Bump `nocoo/base-ci` pins to `v2026.27` and CI Node.js to `26.15.1` (CVE-2026-143945).
