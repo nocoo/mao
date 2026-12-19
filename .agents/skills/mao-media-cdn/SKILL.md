@@ -31,7 +31,7 @@ The current illustration mapping is `data/illustrations.json`; all 96 records po
 3. Run the project-pinned Cloudflare CLI (`cf`) from the repository root. Never print credential values or headers. For example, after checking the key is unused:
 
 ```sh
-pnpm exec cf r2 objects put 'illustrations/<id>-<sha256-prefix>.webp' \
+bunx cf r2 objects put 'illustrations/<id>-<sha256-prefix>.webp' \
   --bucket-name mao --file '<local-webp>' --content-type image/webp
 ```
 

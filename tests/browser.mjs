@@ -5,7 +5,7 @@ import { preview } from "vite";
 import { isCdnUrl, mockCdn } from "./cdn-fixtures.mjs";
 
 if (!existsSync(".cloudflare/output/v1/workers/default/assets/index.html"))
-  throw new Error("Run pnpm build first");
+  throw new Error("Run bun run build first");
 const server = await preview({
   preview: { host: "127.0.0.1", port: 4175, strictPort: true, open: false },
 });

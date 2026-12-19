@@ -1357,8 +1357,7 @@ h1 .ch i {
 .pl-half {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(circle, rgba(19, 16, 15, 0.55) 0 1px, transparent 1.5px) 0 0 / 5px 5px;
+  background: radial-gradient(circle, rgba(19, 16, 15, 0.55) 0 1px, transparent 1.5px) 0 0 / 5px 5px;
   -webkit-mask-image: linear-gradient(200deg, transparent 35%, #000 105%);
   mask-image: linear-gradient(200deg, transparent 35%, #000 105%);
   opacity: 0.5;

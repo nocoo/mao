@@ -5,9 +5,10 @@ Docs: [README](README.md) · [Retrospective](Retrospective.md) · [Pipeline](.gi
 
 ## Commands & Pitfalls
 
-- Dev (Caddy): `pnpm run build:data && pnpm exec cf dev -- --host 127.0.0.1 --port 4173 --strictPort` (`https://mao.dev.hexly.ai`); reuse running `4173`.
-- Cloudflare CLI (`cf@1.0.0`, config in `cloudflare.config.ts`, generated types/output under `.cloudflare/`): `pnpm run cf:typegen` (`cf workers types`), `pnpm run build` (`build:data && cf build` -> `.cloudflare/output/v1/workers/default/`), `pnpm run deploy:check` (`cf deploy --prebuilt --dry-run`).
-- Tests: run `pnpm run build` before `test:worker -- --http-only`, `test:browser`, or `test:fullscreen`; do not run browser suites (`4175`/`4176`) concurrently.
+- Toolchain: Bun `1.5.0` (`bunfig.toml`, `bun.lock`) for `check`/`lint`/`fmt`/`test`; Node `>=22.23` (`26.15.1` in CI) required by `cf` CLI, Vite preview, and Playwright E2E. Run `bun run check` (`fmt --check` + `lint --max-warnings=0` + `bun check` for both `tsconfig.json` and `tsconfig.worker.json`).
+- Dev (Caddy): `bun run build:data && bunx cf dev -- --host 127.0.0.1 --port 4173 --strictPort` (`https://mao.dev.hexly.ai`); reuse running `4173`.
+- Cloudflare CLI (`cf@1.0.0`, config in `cloudflare.config.ts`, generated types/output under `.cloudflare/`): `bun run cf:typegen` (`cf workers types`), `bun run build` (`build:data && cf build` -> `.cloudflare/output/v1/workers/default/`), `bun run deploy:check` (`cf deploy --prebuilt --dry-run`).
+- Tests: run `bun run build` before `test:worker -- --http-only`, `test:browser`, or `test:fullscreen`; do not run browser suites (`4175`/`4176`) concurrently.
 
 ## Invariants
 
@@ -20,8 +21,9 @@ Docs: [README](README.md) · [Retrospective](Retrospective.md) · [Pipeline](.gi
 
 Follows `system1-quality` ([quality-slots.yml](.github/workflows/quality-slots.yml); `quality / Z1: Gate` required on `main`, followed by D1–D5 deploy reusing `B1` `mao-static-site`).
 
-- `L1 Unit`: >=90% lines/funcs, >=85% branches on non-view modules (excludes `src/art.js`). `L3 Integration`: `N/A` (Worker HTTP runs in `L2 Runtime`).
-- `L4 E2E`: Chromium enforced in CI (Safari/Firefox unverified). Local hooks: none configured — run checks manually before commit/push.
+- `L1 Unit`: `bun test --coverage` + `lcov_gate.ts` enforces >=90% aggregate lines/funcs and zero unimported files across `src/*.js`, `scripts/*.mjs`, `worker/*.js` (excluding `src/art.js`). Bun LCOV omits `BRF/BRH`, so branch threshold is not enforced. `L3 Integration`: `N/A` (Worker HTTP runs in `L2 Runtime`).
+- `L4 E2E`: Chromium enforced in CI (Safari/Firefox unverified). `bun fmt` ignores `index.html`, `assets/fonts/fonts.css`, docs, configs, data, audio, and generated `assets/poems.js`; `bun lint` omits Biome's `css/*`, `html/*`, and `security/noSecrets` (covered by G1 `gitleaks`).
+- Local hooks: `.githooks/pre-commit` (`git config core.hooksPath .githooks`) runs `bun fmt --staged`, `bun lint --staged`, staged-index `bun check` + `bun test`, and `gitleaks`.
 
 ## Skills
 
@@ -33,6 +35,6 @@ Follows `system1-quality` ([quality-slots.yml](.github/workflows/quality-slots.y
 
 | Lane  | Endpoint / State                                                      | Boundary                                                                       |
 | ----- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Dev   | `https://mao.dev.hexly.ai` -> `127.0.0.1:4173`                        | Reuse running `4173`; `pnpm run dev`/`preview` use `7065`                      |
+| Dev   | `https://mao.dev.hexly.ai` -> `127.0.0.1:4173`                        | Reuse running `4173`; `bun run dev`/`preview` use `7065`                       |
 | Tests | Ephemeral Worker; `4175` (`test:browser`), `4176` (`test:fullscreen`) | Built `.cloudflare/output` + mocked CDN; never run browser suites concurrently |
-| Prod  | `https://m.no.mt` (R2 `mao`), `https://mao.hexly.ai` (Worker)         | Read-only (`pnpm run verify:production`) unless authorized                     |
+| Prod  | `https://m.no.mt` (R2 `mao`), `https://mao.hexly.ai` (Worker)         | Read-only (`bun run verify:production`) unless authorized                      |

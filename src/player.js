@@ -246,7 +246,9 @@ export function createPlayer({ onPrevious, onNext } = {}) {
     audio.pause();
     try {
       audio.currentTime = 0;
-    } catch {}
+    } catch {
+      /* Media element may reject seeking before metadata loads. */
+    }
     audio.defaultPlaybackRate = RATES[rateIndex];
     audio.playbackRate = RATES[rateIndex];
     if (hasRecording && url) {

@@ -22,40 +22,41 @@ Visit the live site at [mao.hexly.ai](https://mao.hexly.ai).
 Preview the built site locally:
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm run build            # regenerate assets/poems.js and build .cloudflare/output
-pnpm run preview          # preview Build Output v1 bundle on 127.0.0.1:7065
+bun install --frozen-lockfile
+bun run build            # regenerate assets/poems.js and build .cloudflare/output
+bun run preview          # preview Build Output v1 bundle on 127.0.0.1:7065
 ```
 
 ## Development
 
-Requires Node.js 22.13+ and pnpm (`pnpm@11.28.5`; CI uses Node `26.15.1`). Edit source records in [`data/诗词/index.md`](../data/诗词/index.md), [`data/analysis/`](../data/analysis/), [`data/illustrations.json`](../data/illustrations.json), and [`audio/manifest.json`](../audio/manifest.json)—never edit generated [`assets/poems.js`](../assets/poems.js) directly.
+Requires Bun `1.5.0` and Node.js 22.23+ (`cf` CLI, Vite preview, and Playwright use Node; CI uses Node `26.15.1`). Edit source records in [`data/诗词/index.md`](../data/诗词/index.md), [`data/analysis/`](../data/analysis/), [`data/illustrations.json`](../data/illustrations.json), and [`audio/manifest.json`](../audio/manifest.json)—never edit generated [`assets/poems.js`](../assets/poems.js) directly.
 
 ```sh
-pnpm run build:data       # regenerate assets/poems.js
-pnpm run dev              # start local cf dev server (127.0.0.1:7065)
-pnpm run deploy:check     # Cloudflare CLI prebuilt dry-run without deploying
-pnpm run verify:production # read-only check of live site and CDN byte ranges
+bun run build:data       # regenerate assets/poems.js
+bun run dev              # start local cf dev server (127.0.0.1:7065)
+bun run check            # format, lint, and both tsconfig type checks
+bun run deploy:check     # Cloudflare CLI prebuilt dry-run without deploying
+bun run verify:production # read-only check of live site and CDN byte ranges
 ```
 
 ## Tests
 
-Build `.cloudflare/output` with `pnpm run build` before running Worker or browser suites. Tests use isolated local CDN fixtures and never publish to R2.
+Build `.cloudflare/output` with `bun run build` before running Worker or browser suites. Tests use isolated local CDN fixtures and never publish to R2.
 
 ```sh
-pnpm run test             # run data, view-model, player, and deployment tests
-pnpm run test:coverage    # Node unit tests with coverage/lcov.info
-pnpm run test:worker      # isolated local Worker and HTTP checks
-pnpm run test:browser     # Chromium interaction tests on :4175
-pnpm run test:fullscreen  # desktop fullscreen and vertical layout checks on :4176
+bun run test             # run data, view-model, player, and deployment tests
+bun run test:coverage    # Bun unit tests with coverage/lcov.info
+bun run test:worker      # isolated local Worker and HTTP checks
+bun run test:browser     # Chromium interaction tests on :4175
+bun run test:fullscreen  # desktop fullscreen and vertical layout checks on :4176
 ```
 
 ## Stack
 
 - **Frontend**: native JavaScript (ES Modules), CSS ([`app.js`](../app.js), [`src/view-model.js`](../src/view-model.js), [`src/media.js`](../src/media.js), [`src/player.js`](../src/player.js))
-- **Build & data pipeline**: Vite, Node.js build script ([`scripts/build-data.mjs`](../scripts/build-data.mjs))
+- **Build & data pipeline**: Vite, Bun/Node.js build script ([`scripts/build-data.mjs`](../scripts/build-data.mjs))
 - **Hosting & media**: Cloudflare Workers (Cloudflare CLI `cf`), Cloudflare R2 CDN
-- **Testing & CI**: Node Test Runner, Playwright, GitHub Actions ([Pipeline](../.github/workflows/pipeline.yml), [Quality Slots](../.github/workflows/quality-slots.yml))
+- **Testing & CI**: Bun (`check` / `lint` / `fmt` / `test`), Playwright, GitHub Actions ([Pipeline](../.github/workflows/pipeline.yml), [Quality Slots](../.github/workflows/quality-slots.yml))
 
 ## Documentation
 

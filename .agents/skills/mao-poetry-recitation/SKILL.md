@@ -51,7 +51,7 @@ $PY "$MAO_SKILL" apply-job --mao-repo . --job-dir ~/.local/state/colab-fleet/job
 After updating `audio/*.mp3` and `audio/manifest.json`, run the full local verification suite from the `mao` root before committing:
 
 ```bash
-pnpm build && pnpm test && pnpm deploy:check && pnpm test:worker && pnpm test:browser && pnpm test:fullscreen
+bun run build && bun run test && bun run deploy:check && bun run test:worker && bun run test:browser && bun run test:fullscreen
 ```
 
 Local replacement and commits do not upload MP3s to `https://m.no.mt/`. When deploying updated or new tracks, run the `mao-media-cdn` workflow separately to upload content-hashed objects (`audio/<id>-<first-16-sha256-hex>.mp3`) to Cloudflare R2.

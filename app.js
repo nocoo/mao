@@ -203,7 +203,7 @@ function renderLine(text, annotations, used, rhymeOffsets, lineNumber) {
    * @param {HTMLElement | null} [term]
    */
   function append(textPart, start, term = null) {
-    for (let i = 0; i < textPart.length; ) {
+    for (let i = 0; i < textPart.length;) {
       const codePoint = textPart.codePointAt(i);
       if (codePoint === undefined) break;
       const character = String.fromCodePoint(codePoint);

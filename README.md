@@ -22,40 +22,41 @@
 本地预览构建产物：
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm run build            # 生成 assets/poems.js 并构建 .cloudflare/output
-pnpm run preview          # 在 127.0.0.1:7065 预览 Build Output v1 产物
+bun install --frozen-lockfile
+bun run build            # 生成 assets/poems.js 并构建 .cloudflare/output
+bun run preview          # 在 127.0.0.1:7065 预览 Build Output v1 产物
 ```
 
 ## 开发
 
-需要 Node.js 22.13+ 与 pnpm（`pnpm@11.28.5`；CI 使用 Node `26.15.1`）。编辑诗词与解析请修改 [`data/诗词/index.md`](data/诗词/index.md)、[`data/analysis/`](data/analysis/)、[`data/illustrations.json`](data/illustrations.json) 与 [`audio/manifest.json`](audio/manifest.json)，切勿直接手改自动生成的 [`assets/poems.js`](assets/poems.js)。
+需要 Bun `1.5.0` 与 Node.js 22.23+（`cf` CLI、Vite preview 与 Playwright 使用 Node；CI 使用 Node `26.15.1`）。编辑诗词与解析请修改 [`data/诗词/index.md`](data/诗词/index.md)、[`data/analysis/`](data/analysis/)、[`data/illustrations.json`](data/illustrations.json) 与 [`audio/manifest.json`](audio/manifest.json)，切勿直接手改自动生成的 [`assets/poems.js`](assets/poems.js)。
 
 ```sh
-pnpm run build:data       # 重新生成 assets/poems.js
-pnpm run dev              # 启动本地 cf dev 开发服务器（127.0.0.1:7065）
-pnpm run deploy:check     # Cloudflare CLI 本地预构建 dry-run（不实际部署）
-pnpm run verify:production # 只读检查线上站点与 CDN 字节范围
+bun run build:data       # 重新生成 assets/poems.js
+bun run dev              # 启动本地 cf dev 开发服务器（127.0.0.1:7065）
+bun run check            # 格式、lint 与双 tsconfig 类型检查
+bun run deploy:check     # Cloudflare CLI 本地预构建 dry-run（不实际部署）
+bun run verify:production # 只读检查线上站点与 CDN 字节范围
 ```
 
 ## 测试
 
-Worker 与浏览器测试需先执行 `pnpm run build` 生成 `.cloudflare/output`，并使用隔离的本地 CDN fixture，不会向远端 R2 上传或发布。
+Worker 与浏览器测试需先执行 `bun run build` 生成 `.cloudflare/output`，并使用隔离的本地 CDN fixture，不会向远端 R2 上传或发布。
 
 ```sh
-pnpm run test             # 运行数据、ViewModel、播放器与部署脚本测试
-pnpm run test:coverage    # Node 单元测试与 coverage/lcov.info
-pnpm run test:worker      # 隔离本地 Worker 与 HTTP 检查
-pnpm run test:browser     # :4175 端口 Chromium 交互测试
-pnpm run test:fullscreen  # :4176 端口桌面端全屏与竖排布局检查
+bun run test             # 运行数据、ViewModel、播放器与部署脚本测试
+bun run test:coverage    # Bun 单元测试与 coverage/lcov.info
+bun run test:worker      # 隔离本地 Worker 与 HTTP 检查
+bun run test:browser     # :4175 端口 Chromium 交互测试
+bun run test:fullscreen  # :4176 端口桌面端全屏与竖排布局检查
 ```
 
 ## 技术栈
 
 - **前端与视图**：原生 JavaScript（ES Modules）、CSS（[`app.js`](app.js)、[`src/view-model.js`](src/view-model.js)、[`src/media.js`](src/media.js)、[`src/player.js`](src/player.js)）
-- **构建与数据管线**：Vite、Node.js 构建脚本（[`scripts/build-data.mjs`](scripts/build-data.mjs)）
+- **构建与数据管线**：Vite、Bun/Node.js 构建脚本（[`scripts/build-data.mjs`](scripts/build-data.mjs)）
 - **部署与存储**：Cloudflare Workers（Cloudflare CLI `cf`）、Cloudflare R2 CDN
-- **测试与质量**：Node Test Runner、Playwright、GitHub Actions（[Pipeline](.github/workflows/pipeline.yml)、[Quality Slots](.github/workflows/quality-slots.yml)）
+- **测试与质量**：Bun（`check` / `lint` / `fmt` / `test`）、Playwright、GitHub Actions（[Pipeline](.github/workflows/pipeline.yml)、[Quality Slots](.github/workflows/quality-slots.yml)）
 
 ## 文档
 
