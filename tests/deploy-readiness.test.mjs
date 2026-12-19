@@ -13,10 +13,10 @@ test("unified pipeline.yml replaces ci.yml and release.yml", () => {
   assert.match(pipeline, /uses:\s*\.\/\.github\/workflows\/quality-slots\.yml/);
 });
 
-test("deploy job reuses B1 artifact and pins base-ci v2026.28 with cf 1.0.0", () => {
+test("deploy job reuses B1 artifact and pins base-ci v2026.29 with cf 1.0.0", () => {
   assert.match(
     pipeline,
-    /nocoo\/base-ci\/\.github\/workflows\/deploy-worker\.yml@75d55d94f2e58d570dac29bcda444b4ffa7b6efd/,
+    /nocoo\/base-ci\/\.github\/workflows\/deploy-worker\.yml@38ddab065c72a86abb85ebf9d88404fc95e257aa/,
   );
   assert.match(pipeline, /package-manager:\s*bun/);
   assert.match(pipeline, /runtime-version:\s*["']1\.5\.0["']/);
