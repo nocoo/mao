@@ -13,7 +13,7 @@ test("unified pipeline.yml replaces ci.yml and release.yml", () => {
   assert.match(pipeline, /uses:\s*\.\/\.github\/workflows\/quality-slots\.yml/);
 });
 
-test("deploy job reuses B1 artifact and pins base-ci v2026.29 with cf 1.0.0", () => {
+test("deploy job reuses B1 artifact and pins base-ci v2026.29 with cf 1.4.0", () => {
   assert.match(
     pipeline,
     /nocoo\/base-ci\/\.github\/workflows\/deploy-worker\.yml@38ddab065c72a86abb85ebf9d88404fc95e257aa/,
@@ -21,7 +21,7 @@ test("deploy job reuses B1 artifact and pins base-ci v2026.29 with cf 1.0.0", ()
   assert.match(pipeline, /package-manager:\s*bun/);
   assert.match(pipeline, /runtime-version:\s*["']1\.5\.0["']/);
   assert.match(pipeline, /deploy-cli:\s*cf/);
-  assert.match(pipeline, /cf-version:\s*["']1\.0\.0["']/);
+  assert.match(pipeline, /cf-version:\s*["']1\.4\.0["']/);
   assert.doesNotMatch(pipeline, /^\s+auto-rollback:/m);
   assert.doesNotMatch(pipeline, /^\s+wrangler-/m);
   assert.match(pipeline, /artifact-name:\s*mao-static-site/);
