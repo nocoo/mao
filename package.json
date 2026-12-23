@@ -27,7 +27,7 @@
     "test:worker": "node tests/worker-integration.mjs"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "2.0.0",
+    "@cloudflare/vite-plugin": "2.2.3",
     "cf": "1.0.0",
     "playwright": "^1.65.2",
     "vite": "^8.4.5"
