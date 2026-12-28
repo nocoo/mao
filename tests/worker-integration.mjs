@@ -257,6 +257,56 @@ async function verifyApi(origin, packageVersion, signal) {
     "GET /api/live",
     `expected body.version to strictly equal package.json version ${JSON.stringify(packageVersion)}, got ${JSON.stringify(body?.version)}`,
   );
+
+  const liveJsonResponse = await request(origin, "/live.json", signal);
+  expect(
+    liveJsonResponse.status === 200,
+    "GET /live.json",
+    `expected 200, got ${responseDescription(liveJsonResponse)}`,
+  );
+  const liveJsonType = (liveJsonResponse.headers.get("content-type") ?? "").trim();
+  expect(
+    /^application\/json\s*;\s*charset=utf-8$/i.test(liveJsonType),
+    "GET /live.json",
+    `expected application/json; charset=utf-8, got ${liveJsonType || "<missing>"}`,
+  );
+  const liveJsonCache = liveJsonResponse.headers.get("cache-control") ?? "";
+  expect(
+    liveJsonCache
+      .toLowerCase()
+      .split(",")
+      .some((value) => value.trim() === "no-store"),
+    "GET /live.json",
+    `expected Cache-Control: no-store, got ${liveJsonCache || "<missing>"}`,
+  );
+  const liveJsonRobots = liveJsonResponse.headers.get("x-robots-tag") ?? "";
+  expect(
+    liveJsonRobots
+      .toLowerCase()
+      .split(",")
+      .some((value) => value.trim() === "noindex"),
+    "GET /live.json",
+    `expected X-Robots-Tag: noindex, got ${liveJsonRobots || "<missing>"}`,
+  );
+  const liveJsonText = await liveJsonResponse.text();
+  expect(
+    Buffer.byteLength(liveJsonText, "utf8") <= 4096,
+    "GET /live.json",
+    `expected <= 4096 bytes, got ${Buffer.byteLength(liveJsonText, "utf8")}`,
+  );
+  let liveJsonBody;
+  try {
+    liveJsonBody = JSON.parse(liveJsonText);
+  } catch {
+    fail("GET /live.json", "expected JSON body; response is not valid JSON");
+  }
+  expect(
+    Object.keys(liveJsonBody ?? {}).length === 2 &&
+      liveJsonBody?.status === "ok" &&
+      liveJsonBody?.version === packageVersion,
+    "GET /live.json",
+    `expected exact {status:"ok",version:${JSON.stringify(packageVersion)}}, got ${liveJsonText}`,
+  );
 }
 
 async function verifyPageAndStatic(origin, files, signal) {

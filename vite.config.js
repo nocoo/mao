@@ -13,7 +13,8 @@ const live = () =>
 
 function liveMiddleware(server) {
   server.middlewares.use((request, response, next) => {
-    if (new URL(request.url, "http://localhost").pathname !== "/api/live") return next();
+    const pathname = new URL(request.url, "http://localhost").pathname;
+    if (pathname !== "/api/live" && pathname !== "/live.json") return next();
     if (!["GET", "HEAD"].includes(request.method)) {
       response.writeHead(405, { Allow: "GET, HEAD", "Cache-Control": "no-store" }).end();
       return;
@@ -25,11 +26,13 @@ function liveMiddleware(server) {
       response.writeHead(503, { "Cache-Control": "no-store" }).end();
       return;
     }
-    response.writeHead(200, {
+    const headers = {
       "Content-Type": "application/json; charset=utf-8",
       "Cache-Control": "no-store",
       "Content-Length": Buffer.byteLength(body),
-    });
+    };
+    if (pathname === "/live.json") headers["X-Robots-Tag"] = "noindex";
+    response.writeHead(200, headers);
     response.end(request.method === "HEAD" ? undefined : body);
   });
 }
@@ -62,10 +65,22 @@ export default defineConfig({
         }
         await writeFile(join(outDir, "build-info.json"), `${JSON.stringify({ revision })}\n`);
         await mkdir(join(outDir, "api"), { recursive: true });
-        await writeFile(join(outDir, "api", "live"), live());
+        const liveBody = live();
+        await writeFile(join(outDir, "api", "live"), liveBody);
+        await writeFile(join(outDir, "live.json"), liveBody);
         await writeFile(
           join(outDir, "_headers"),
-          "/api/live\n  Content-Type: application/json; charset=utf-8\n  Cache-Control: no-store\n",
+          [
+            "/api/live",
+            "  Content-Type: application/json; charset=utf-8",
+            "  Cache-Control: no-store",
+            "",
+            "/live.json",
+            "  Content-Type: application/json; charset=utf-8",
+            "  Cache-Control: no-store",
+            "  X-Robots-Tag: noindex",
+            "",
+          ].join("\n"),
         );
       },
     },

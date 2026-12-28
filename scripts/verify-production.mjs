@@ -64,6 +64,35 @@ export async function verifyDeployment(origin, revision, request = fetch) {
   const health = await liveResponse.json();
   if (health.status !== "ok" || health.version !== version)
     throw new Error("Liveness status or version does not match the release");
+  const liveJsonResponse = await request(new URL("/live.json", base), {
+    ...options,
+    redirect: "manual",
+  });
+  if (liveJsonResponse.status !== 200 || liveJsonResponse.redirected)
+    throw new Error(`Static /live.json returned HTTP ${liveJsonResponse.status}`);
+  if (
+    !/^application\/json\s*;\s*charset=utf-8$/i.test(
+      (liveJsonResponse.headers.get("content-type") || "").trim(),
+    )
+  )
+    throw new Error("Static /live.json must return application/json; charset=utf-8");
+  if (!/(?:^|,)\s*no-store\s*(?:,|$)/i.test(liveJsonResponse.headers.get("cache-control") || ""))
+    throw new Error("Static /live.json must not be cached");
+  if (!/(?:^|,)\s*noindex\s*(?:,|$)/i.test(liveJsonResponse.headers.get("x-robots-tag") || ""))
+    throw new Error("Static /live.json must include X-Robots-Tag: noindex");
+  const liveJsonBody = await liveJsonResponse.text();
+  if (Buffer.byteLength(liveJsonBody, "utf8") > 4096)
+    throw new Error("Static /live.json exceeds 4096 bytes");
+  const liveJson = JSON.parse(liveJsonBody);
+  if (
+    typeof liveJson !== "object" ||
+    liveJson === null ||
+    Array.isArray(liveJson) ||
+    Object.keys(liveJson).length !== 2 ||
+    liveJson.status !== "ok" ||
+    liveJson.version !== version
+  )
+    throw new Error("Static /live.json status or version does not match the release");
   const recordingUrl = new URL(audioUrl(recording.id, recording.sha256));
   const audioResponse = await request(recordingUrl, {
     ...options,
