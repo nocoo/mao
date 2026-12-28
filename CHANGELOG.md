@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.5.4
+
+- Retire legacy static `/api/live` artifact and redirect `/api/live` to `/live.json` with HTTP `301` via generated `_redirects`.
+- Remove unnecessary passthrough `worker/index.js` entrypoint from `cloudflare.config.ts` so the site deploys as pure Static Assets (0 Worker invocations).
+- Update `verify-production.mjs`, Vite middleware tests, Worker HTTP integration tests, and `AGENTS.md` to verify `/live.json` primary liveness and `/api/live` 301 redirect per `system1-live`.
+
 ## v1.5.3
 
 - Add static `/live.json` health endpoint (`{"status":"ok","version":"1.5.3"}`) with `Content-Type: application/json; charset=utf-8`, `Cache-Control: no-store`, and `X-Robots-Tag: noindex` headers in generated `_headers` per `system1-live`, while keeping legacy `/api/live` intact under assets-first routing.
