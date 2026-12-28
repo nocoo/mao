@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.5.3
+
+- Add static `/live.json` health endpoint (`{"status":"ok","version":"1.5.3"}`) with `Content-Type: application/json; charset=utf-8`, `Cache-Control: no-store`, and `X-Robots-Tag: noindex` headers in generated `_headers` per `system1-live`, while keeping legacy `/api/live` intact under assets-first routing.
+- Extend `verify-production.mjs`, Vite middleware tests, and Worker HTTP integration tests to verify `/live.json` payload, headers, and assets-first routing.
+- Include recent dependency upgrades (`cf` `1.4.0`, `@cloudflare/vite-plugin` `2.2.3`, `vite` `8.4.5`, `playwright` `1.66.1`).
+
 ## v1.5.2
 
 - Migrate toolchain from pnpm and Biome to Bun `1.5.0` (`bunfig.toml`, `bun.lock`), adopting `bun fmt`, `bun lint`, `bun check`, `bun test`, and `.githooks/pre-commit`.
