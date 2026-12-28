@@ -31,7 +31,8 @@ test("deploy job reuses B1 artifact and pins base-ci v2026.29 with cf 1.4.0", ()
   assert.match(pipeline, /CLOUDFLARE_API_TOKEN:\s*\$\{\{\s*secrets\.CLOUDFLARE_API_TOKEN\s*\}\}/);
 });
 
-test("cloudflare.config.ts preserves assets-first routing for /live.json", () => {
+test("cloudflare.config.ts serves pure Static Assets without Worker entrypoint", () => {
   const cfConfig = readFileSync(new URL("../cloudflare.config.ts", import.meta.url), "utf8");
-  assert.doesNotMatch(cfConfig, /runWorkerFirst\s*:\s*true/);
+  assert.doesNotMatch(cfConfig, /runWorkerFirst/);
+  assert.doesNotMatch(cfConfig, /\bentrypoint\b/);
 });

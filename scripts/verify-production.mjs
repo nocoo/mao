@@ -51,19 +51,6 @@ export async function verifyDeployment(origin, revision, request = fetch) {
   )
     throw new Error("JavaScript bundle has an invalid MIME type");
   if (!(await assetResponse.text()).trim()) throw new Error("JavaScript bundle is empty");
-  const liveResponse = await request(new URL("/api/live", base), {
-    ...options,
-    redirect: "manual",
-  });
-  if (liveResponse.status !== 200 || liveResponse.redirected)
-    throw new Error(`Liveness endpoint returned HTTP ${liveResponse.status}`);
-  if (!/^application\/json(?:\s*;|$)/i.test(liveResponse.headers.get("content-type") || ""))
-    throw new Error("Liveness endpoint did not return JSON");
-  if (!/(?:^|,)\s*no-store\s*(?:,|$)/i.test(liveResponse.headers.get("cache-control") || ""))
-    throw new Error("Liveness endpoint must not be cached");
-  const health = await liveResponse.json();
-  if (health.status !== "ok" || health.version !== version)
-    throw new Error("Liveness status or version does not match the release");
   const liveJsonResponse = await request(new URL("/live.json", base), {
     ...options,
     redirect: "manual",
@@ -93,6 +80,14 @@ export async function verifyDeployment(origin, revision, request = fetch) {
     liveJson.version !== version
   )
     throw new Error("Static /live.json status or version does not match the release");
+  const legacyLiveResponse = await request(new URL("/api/live", base), {
+    ...options,
+    redirect: "manual",
+  });
+  if (legacyLiveResponse.status !== 301 || legacyLiveResponse.redirected)
+    throw new Error(`Legacy /api/live returned HTTP ${legacyLiveResponse.status}`);
+  if (!/^(\/|https?:\/\/[^/]+\/)live\.json$/.test(legacyLiveResponse.headers.get("location") || ""))
+    throw new Error("Legacy /api/live must redirect to /live.json");
   const recordingUrl = new URL(audioUrl(recording.id, recording.sha256));
   const audioResponse = await request(recordingUrl, {
     ...options,

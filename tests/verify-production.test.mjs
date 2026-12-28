@@ -25,16 +25,14 @@ function mockResponses({
   assetStatus = 200,
   assetType = "text/javascript",
   assetBody = "ok",
-  health = { status: "ok", version },
-  liveStatus = 200,
-  liveType = "application/json",
-  liveCache = "no-store",
   liveJson = { status: "ok", version },
   liveJsonBody = null,
   liveJsonStatus = 200,
   liveJsonType = "application/json; charset=utf-8",
   liveJsonCache = "no-store",
   liveJsonRobots = "noindex",
+  legacyStatus = 301,
+  legacyLocation = "/live.json",
   audioStatus = 206,
   audioType = "audio/mpeg",
   audioBytes = audio.subarray(0, 32),
@@ -62,11 +60,6 @@ function mockResponses({
         status: assetStatus,
         headers: { "Content-Type": assetType },
       });
-    if (parsed.pathname === "/api/live")
-      return new Response(JSON.stringify(health), {
-        status: liveStatus,
-        headers: { "Content-Type": liveType, "Cache-Control": liveCache },
-      });
     if (parsed.pathname === "/live.json")
       return new Response(liveJsonBody ?? JSON.stringify(liveJson), {
         status: liveJsonStatus,
@@ -76,6 +69,11 @@ function mockResponses({
           ...(liveJsonRobots ? { "X-Robots-Tag": liveJsonRobots } : {}),
         },
       });
+    if (parsed.pathname === "/api/live")
+      return new Response(null, {
+        status: legacyStatus,
+        headers: legacyLocation ? { Location: legacyLocation } : {},
+      });
     if (parsed.pathname.startsWith("/audio/"))
       throw new Error("Audio verification must not use the site origin");
     return new Response("missing", { status: 404 });
@@ -83,16 +81,16 @@ function mockResponses({
   return { fetcher, requests };
 }
 
-test("验证线上首页、同源 JS、精确构建提交、健康和 CDN 音频字节范围", async () => {
+test("验证线上首页、同源 JS、精确构建提交、健康与 301 重定向和 CDN 音频字节范围", async () => {
   const { fetcher, requests } = mockResponses();
   assert.deepEqual(await verifyDeployment(siteOrigin, revision, fetcher), { revision });
   assert.equal(requests.length, 6);
   assert.match(requests[0].url, new RegExp(`revision=${revision}`));
   assert.equal(requests[2].url, `${siteOrigin}/assets/index.js`);
   assert.equal(requests[2].options.redirect, "manual");
-  assert.equal(requests[3].url, `${siteOrigin}/api/live`);
+  assert.equal(requests[3].url, `${siteOrigin}/live.json`);
   assert.equal(requests[3].options.redirect, "manual");
-  assert.equal(requests[4].url, `${siteOrigin}/live.json`);
+  assert.equal(requests[4].url, `${siteOrigin}/api/live`);
   assert.equal(requests[4].options.redirect, "manual");
   assert.equal(requests[5].url, audioUrl(recording.id, recording.sha256));
   assert.equal(new URL(requests[5].url).origin, cdnOrigin);
@@ -149,39 +147,7 @@ test("拒绝错误提交、损坏首页、外部脚本和不可用资源", async
   await assert.rejects(verifyDeployment(siteOrigin, "main", mockResponses().fetcher), /full SHA/);
 });
 
-test("拒绝健康接口重定向、错误状态、版本、缓存和 HTML 回退", async () => {
-  await assert.rejects(
-    verifyDeployment(siteOrigin, revision, mockResponses({ liveStatus: 302 }).fetcher),
-    /Liveness endpoint returned HTTP 302/,
-  );
-  await assert.rejects(
-    verifyDeployment(siteOrigin, revision, mockResponses({ liveType: "text/html" }).fetcher),
-    /did not return JSON/,
-  );
-  await assert.rejects(
-    verifyDeployment(
-      siteOrigin,
-      revision,
-      mockResponses({ liveCache: "public, max-age=60" }).fetcher,
-    ),
-    /must not be cached/,
-  );
-  await assert.rejects(
-    verifyDeployment(
-      siteOrigin,
-      revision,
-      mockResponses({ health: { status: "error", version } }).fetcher,
-    ),
-    /status or version/,
-  );
-  await assert.rejects(
-    verifyDeployment(
-      siteOrigin,
-      revision,
-      mockResponses({ health: { status: "ok", version: "0.0.0" } }).fetcher,
-    ),
-    /status or version/,
-  );
+test("拒绝 /live.json 契约异常及旧 /api/live 非 301 重定向", async () => {
   await assert.rejects(
     verifyDeployment(siteOrigin, revision, mockResponses({ liveJsonStatus: 302 }).fetcher),
     /Static \/live\.json returned HTTP 302/,
@@ -217,6 +183,18 @@ test("拒绝健康接口重定向、错误状态、版本、缓存和 HTML 回�
       mockResponses({ liveJson: { status: "ok", version, extra: true } }).fetcher,
     ),
     /Static \/live\.json status or version/,
+  );
+  await assert.rejects(
+    verifyDeployment(siteOrigin, revision, mockResponses({ legacyStatus: 200 }).fetcher),
+    /Legacy \/api\/live returned HTTP 200/,
+  );
+  await assert.rejects(
+    verifyDeployment(
+      siteOrigin,
+      revision,
+      mockResponses({ legacyLocation: "/index.html" }).fetcher,
+    ),
+    /must redirect to \/live\.json/,
   );
 });
 

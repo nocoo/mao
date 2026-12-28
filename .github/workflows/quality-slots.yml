@@ -38,7 +38,6 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
           install-policy: blocked
           pre-command: bun run cf:typegen
-      - run: bun check --no-script -p tsconfig.worker.json
       - name: Record tested SHA
         id: record-sha
         if: always()
@@ -180,7 +179,6 @@ jobs:
           source-globs: |
             src/*.js
             scripts/*.mjs
-            worker/*.js
           exclude-globs: "src/art.js"
       - name: Record tested SHA
         id: record-sha

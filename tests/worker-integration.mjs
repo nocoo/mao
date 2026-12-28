@@ -193,7 +193,6 @@ async function preflight() {
     "preflight",
     ".cloudflare/output/v1/workers/default/assets/ is missing; build it before running this script",
   );
-  expect(await exists(join(root, "worker", "index.js")), "preflight", "worker/index.js is missing");
   expect(
     await exists(join(root, "cloudflare.config.ts")),
     "preflight",
@@ -218,44 +217,10 @@ async function preflight() {
 }
 
 async function verifyApi(origin, packageVersion, signal) {
-  const response = await request(origin, "/api/live", signal);
   expect(
-    response.status === 200,
-    "GET /api/live",
-    `expected 200, got ${responseDescription(response)}`,
-  );
-  const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-  expect(
-    contentType.includes("application/json"),
-    "GET /api/live",
-    `expected application/json, got ${contentType || "<missing>"}`,
-  );
-  const cacheControl = response.headers.get("cache-control") ?? "";
-  expect(
-    cacheControl
-      .toLowerCase()
-      .split(",")
-      .some((value) => value.trim() === "no-store"),
-    "GET /api/live",
-    `expected Cache-Control: no-store, got ${cacheControl || "<missing>"}`,
-  );
-
-  const text = await response.text();
-  let body;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    fail("GET /api/live", "expected JSON body; response is not valid JSON");
-  }
-  expect(
-    body?.status === "ok",
-    "GET /api/live",
-    `expected body.status to equal "ok", got ${JSON.stringify(body?.status)}`,
-  );
-  expect(
-    body?.version === packageVersion,
-    "GET /api/live",
-    `expected body.version to strictly equal package.json version ${JSON.stringify(packageVersion)}, got ${JSON.stringify(body?.version)}`,
+    !(await exists(join(assetsDir, "api", "live"))),
+    "built assets",
+    "legacy static api/live artifact must not be emitted",
   );
 
   const liveJsonResponse = await request(origin, "/live.json", signal);
@@ -306,6 +271,19 @@ async function verifyApi(origin, packageVersion, signal) {
       liveJsonBody?.version === packageVersion,
     "GET /live.json",
     `expected exact {status:"ok",version:${JSON.stringify(packageVersion)}}, got ${liveJsonText}`,
+  );
+
+  const legacyResponse = await request(origin, "/api/live", signal);
+  expect(
+    legacyResponse.status === 301,
+    "GET /api/live",
+    `expected 301, got ${responseDescription(legacyResponse)}`,
+  );
+  const legacyLocation = legacyResponse.headers.get("location") ?? "";
+  expect(
+    /^(\/|https?:\/\/[^/]+\/)live\.json$/.test(legacyLocation),
+    "GET /api/live",
+    `expected Location targeting /live.json, got ${legacyLocation || "<missing>"}`,
   );
 }
 

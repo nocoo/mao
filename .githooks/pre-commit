@@ -33,7 +33,6 @@ fi
 (
   cd "$snap"
   bun check --no-script
-  bun check --no-script -p tsconfig.worker.json
   bun test
 )
 
